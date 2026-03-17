@@ -5,30 +5,89 @@ import { Textarea } from '@/components/ui/textarea'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Play, ArrowsClockwise, ListBullets, Sparkle, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { 
+  Play, ArrowsClockwise, ListBullets, Sparkle, DownloadSimple, UploadSimple, 
+  FloppyDisk, FolderOpen, CaretDown, CaretUp, Lightning, Trash 
+} from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { toast, Toaster } from 'sonner'
+import { SpotlightAnimation } from '@/components/SpotlightAnimation'
+
+interface Preset {
+  id: string
+  name: string
+  mode: 'standard' | 'matchmaking'
+  lists: { name: string; items: string }[]
+}
+
+interface MatchResult {
+  items: string[]
+  timestamp: number
+}
 
 function App() {
-  const [inputText, setInputText] = useKV('input-text', '')
-  const [selectedHistory, setSelectedHistory] = useKV<string[]>('selected-history', [])
+  const [presets, setPresets] = useKV<Preset[]>('presets', [])
+  const [activePresetId, setActivePresetId] = useKV<string | null>('active-preset', null)
+  const [mode, setMode] = useKV<'standard' | 'matchmaking'>('mode', 'standard')
+  
+  const [lists, setLists] = useKV<{ name: string; items: string }[]>('lists', [{ name: 'Main List', items: '' }])
+  const [selectedHistory, setSelectedHistory] = useKV<MatchResult[]>('selected-history', [])
+  
   const [isAnimating, setIsAnimating] = useState(false)
-  const [currentDisplay, setCurrentDisplay] = useState<string>('')
-  const [lastSelected, setLastSelected] = useState<string>('')
+  const [currentDisplay, setCurrentDisplay] = useState<string[]>([])
+  const [lastSelected, setLastSelected] = useState<string[]>([])
+  const [isRevealed, setIsRevealed] = useState(false)
+  
+  const [itemsPanelOpen, setItemsPanelOpen] = useState(true)
+  const [historyPanelOpen, setHistoryPanelOpen] = useState(true)
+  
+  const [newPresetName, setNewPresetName] = useState('')
+  const [dialogOpen, setDialogOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const items = (inputText || '')
-    .split('\n')
-    .map(item => item.trim())
-    .filter(item => item.length > 0)
+  const activePreset = (presets || []).find(p => p.id === activePresetId)
 
-  const availableItems = items.filter(item => !(selectedHistory || []).includes(item))
-  const totalRounds = items.length
+  const parseItems = (text: string) => {
+    return text
+      .split('\n')
+      .map(item => item.trim())
+      .filter(item => item.length > 0)
+  }
+
+  const getAllItemsArrays = () => {
+    return (lists || [{ name: 'Main List', items: '' }]).map(list => parseItems(list.items))
+  }
+
+  const getAvailableItemsArrays = () => {
+    const allArrays = getAllItemsArrays()
+    const usedItemsSet = (selectedHistory || []).flatMap(result => result.items)
+    
+    return allArrays.map(items => 
+      items.filter(item => !usedItemsSet.includes(item))
+    )
+  }
+
+  const availableItemsArrays = getAvailableItemsArrays()
+  const minAvailable = Math.min(...availableItemsArrays.map(arr => arr.length), ...availableItemsArrays.map(arr => arr.length > 0 ? arr.length : Infinity))
+  const totalRounds = mode === 'standard' 
+    ? getAllItemsArrays()[0]?.length || 0
+    : Math.min(...getAllItemsArrays().map(arr => arr.length), ...getAllItemsArrays().filter(arr => arr.length > 0).map(arr => arr.length))
   const currentRound = (selectedHistory || []).length
-  const allItemsSelected = availableItems.length === 0 && items.length > 0
+  
+  const allItemsSelected = mode === 'standard'
+    ? availableItemsArrays[0]?.length === 0 && getAllItemsArrays()[0]?.length > 0
+    : minAvailable === 0 && totalRounds > 0
 
-  const canRun = availableItems.length >= 1 && !isAnimating
+  const canRun = mode === 'standard'
+    ? availableItemsArrays[0]?.length >= 1 && !isAnimating
+    : availableItemsArrays.every(arr => arr.length >= 1) && !isAnimating
 
   const playSpinSound = () => {
     const audioContext = new AudioContext()
@@ -103,21 +162,23 @@ function App() {
     if (!canRun) return
 
     setIsAnimating(true)
-    setLastSelected('')
+    setLastSelected([])
+    setIsRevealed(false)
     
     const animationDuration = 3000
     const fastCycleDuration = 2000
-    const slowCycleDuration = 1000
     const fastInterval = 50
     const slowInterval = 150
 
     let elapsed = 0
     const startTime = Date.now()
-    let spinSoundTimer: number
 
     const fastCycle = setInterval(() => {
-      const randomIndex = Math.floor(Math.random() * availableItems.length)
-      setCurrentDisplay(availableItems[randomIndex])
+      const randomSelections = availableItemsArrays.map(items => {
+        const randomIndex = Math.floor(Math.random() * items.length)
+        return items[randomIndex]
+      })
+      setCurrentDisplay(randomSelections)
       playSpinSound()
       
       elapsed = Date.now() - startTime
@@ -125,25 +186,35 @@ function App() {
         clearInterval(fastCycle)
         
         const slowCycle = setInterval(() => {
-          const randomIndex = Math.floor(Math.random() * availableItems.length)
-          setCurrentDisplay(availableItems[randomIndex])
+          const randomSelections = availableItemsArrays.map(items => {
+            const randomIndex = Math.floor(Math.random() * items.length)
+            return items[randomIndex]
+          })
+          setCurrentDisplay(randomSelections)
           playSpinSound()
           
           elapsed = Date.now() - startTime
           if (elapsed >= animationDuration) {
             clearInterval(slowCycle)
             
-            const finalIndex = Math.floor(Math.random() * availableItems.length)
-            const winner = availableItems[finalIndex]
-            setCurrentDisplay(winner)
-            setLastSelected(winner)
+            const finalSelections = availableItemsArrays.map(items => {
+              const randomIndex = Math.floor(Math.random() * items.length)
+              return items[randomIndex]
+            })
+            
+            setCurrentDisplay(finalSelections)
+            setLastSelected(finalSelections)
+            setIsRevealed(true)
             
             playRevealSound()
             triggerConfetti()
             
             setTimeout(() => {
-              setSelectedHistory(current => [...(current || []), winner])
+              setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
               setIsAnimating(false)
+              setTimeout(() => {
+                setIsRevealed(false)
+              }, 2000)
             }, 500)
           }
         }, slowInterval)
@@ -153,8 +224,80 @@ function App() {
 
   const handleReset = () => {
     setSelectedHistory([])
-    setCurrentDisplay('')
-    setLastSelected('')
+    setCurrentDisplay([])
+    setLastSelected([])
+    setIsRevealed(false)
+    toast.success('Round reset complete')
+  }
+
+  const savePreset = () => {
+    if (!newPresetName.trim()) {
+      toast.error('Please enter a preset name')
+      return
+    }
+
+    const existingPreset = (presets || []).find(p => p.name.toLowerCase() === newPresetName.trim().toLowerCase())
+    if (existingPreset) {
+      toast.error('A preset with this name already exists')
+      return
+    }
+
+    const newPreset: Preset = {
+      id: `preset-${Date.now()}`,
+      name: newPresetName.trim(),
+      mode: mode || 'standard',
+      lists: lists || [{ name: 'Main List', items: '' }]
+    }
+
+    setPresets(current => [...(current || []), newPreset])
+    setActivePresetId(newPreset.id)
+    setNewPresetName('')
+    setDialogOpen(false)
+    toast.success(`Preset "${newPreset.name}" saved`)
+  }
+
+  const loadPreset = (presetId: string) => {
+    const preset = (presets || []).find(p => p.id === presetId)
+    if (!preset) return
+
+    setMode(preset.mode)
+    setLists(preset.lists)
+    setActivePresetId(presetId)
+    setSelectedHistory([])
+    setCurrentDisplay([])
+    setLastSelected([])
+    toast.success(`Loaded preset "${preset.name}"`)
+  }
+
+  const deletePreset = (presetId: string) => {
+    const preset = (presets || []).find(p => p.id === presetId)
+    if (!preset) return
+
+    setPresets(current => (current || []).filter(p => p.id !== presetId))
+    if (activePresetId === presetId) {
+      setActivePresetId(null)
+    }
+    toast.success(`Deleted preset "${preset.name}"`)
+  }
+
+  const addList = () => {
+    setLists(current => [...(current || []), { name: `List ${((current || []).length + 1)}`, items: '' }])
+  }
+
+  const updateList = (index: number, field: 'name' | 'items', value: string) => {
+    setLists(current => {
+      const updated = [...(current || [])]
+      updated[index] = { ...updated[index], [field]: value }
+      return updated
+    })
+  }
+
+  const removeList = (index: number) => {
+    if ((lists || []).length <= 1) {
+      toast.error('You must have at least one list')
+      return
+    }
+    setLists(current => (current || []).filter((_, i) => i !== index))
   }
 
   const downloadHistory = () => {
@@ -165,8 +308,9 @@ function App() {
 
     const data = {
       timestamp: new Date().toISOString(),
+      mode,
       selectionHistory: selectedHistory,
-      totalItems: items.length,
+      totalRounds,
       completed: allItemsSelected
     }
 
@@ -184,22 +328,41 @@ function App() {
   }
 
   const downloadInputData = () => {
-    if (!inputText || inputText.trim().length === 0) {
-      toast.error('No input data to download')
-      return
-    }
+    if (mode === 'standard') {
+      const text = (lists || [])[0]?.items || ''
+      if (!text.trim()) {
+        toast.error('No input data to download')
+        return
+      }
 
-    const blob = new Blob([inputText], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `input-items-${new Date().toISOString().split('T')[0]}.txt`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    
-    toast.success('Input data downloaded successfully')
+      const blob = new Blob([text], { type: 'text/plain' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `input-items-${new Date().toISOString().split('T')[0]}.txt`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      
+      toast.success('Input data downloaded successfully')
+    } else {
+      const data = {
+        mode: 'matchmaking',
+        lists: lists || []
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `matchmaking-lists-${new Date().toISOString().split('T')[0]}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      
+      toast.success('Lists downloaded successfully')
+    }
   }
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -216,15 +379,23 @@ function App() {
           if (data.selectionHistory && Array.isArray(data.selectionHistory)) {
             setSelectedHistory(data.selectionHistory)
             toast.success('History loaded successfully')
+          } else if (data.mode === 'matchmaking' && data.lists) {
+            setMode('matchmaking')
+            setLists(data.lists)
+            toast.success('Matchmaking lists loaded successfully')
           } else {
-            toast.error('Invalid history file format')
+            toast.error('Invalid file format')
           }
         } catch (error) {
           toast.error('Failed to parse JSON file')
         }
       } else if (file.name.endsWith('.txt')) {
-        setInputText(content)
-        toast.success('Input data loaded successfully')
+        if (mode === 'standard') {
+          setLists([{ name: 'Main List', items: content }])
+          toast.success('Input data loaded successfully')
+        } else {
+          toast.error('Use JSON format for matchmaking mode')
+        }
       } else {
         toast.error('Please upload a .txt or .json file')
       }
@@ -254,108 +425,280 @@ function App() {
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
+          className="mb-6"
         >
-          <h1 className="text-4xl md:text-6xl font-bold mb-2 text-gradient">SuperFun Random Selector</h1>
-          <p className="text-muted-foreground text-lg">
-            The most exciting way to pick a winner!
-          </p>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-4">
+            <h1 className="text-4xl md:text-6xl font-bold text-gradient">SuperFun Random Selector</h1>
+            
+            <div className="flex items-center gap-2">
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="border-accent/50 hover:bg-accent/10">
+                    <FloppyDisk className="w-4 h-4 mr-2" weight="bold" />
+                    Save Preset
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Save Current Configuration</DialogTitle>
+                    <DialogDescription>Create a preset to quickly switch between different item lists</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div>
+                      <Label htmlFor="preset-name">Preset Name</Label>
+                      <Input
+                        id="preset-name"
+                        value={newPresetName}
+                        onChange={(e) => setNewPresetName(e.target.value)}
+                        placeholder="e.g., Team A, Class Names..."
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={savePreset}>Save Preset</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              {(presets || []).length > 0 && (
+                <Select value={activePresetId || undefined} onValueChange={loadPreset}>
+                  <SelectTrigger className="w-[200px] border-accent/50">
+                    <FolderOpen className="w-4 h-4 mr-2" weight="bold" />
+                    <SelectValue placeholder="Load Preset" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(presets || []).map(preset => (
+                      <SelectItem key={preset.id} value={preset.id}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>{preset.name}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              deletePreset(preset.id)
+                            }}
+                            className="ml-2 h-6 w-6 p-0"
+                          >
+                            <Trash className="w-3 h-3" weight="bold" />
+                          </Button>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </div>
+          
+          {activePreset && (
+            <div className="text-center">
+              <Badge variant="outline" className="bg-primary/20 text-primary border-primary">
+                Active: {activePreset.name}
+              </Badge>
+            </div>
+          )}
         </motion.div>
 
         <div className="grid lg:grid-cols-2 gap-8">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
-            className="space-y-6"
-          >
-            <Card className="p-6 border-2 border-border bg-card">
-              <div className="flex items-center gap-2 mb-4">
-                <ListBullets className="w-6 h-6 text-accent" weight="bold" />
-                <h2 className="text-2xl font-bold">Enter Your Items</h2>
-              </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                Add items to select from (one per line)
-              </p>
-              <Textarea
-                id="item-input"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="John Doe&#10;Jane Smith&#10;Alex Johnson&#10;..."
-                className="min-h-[300px] text-base font-mono resize-none focus:border-accent focus:glow-accent transition-all"
-                disabled={isAnimating}
-              />
-              <div className="flex items-center justify-between mt-4">
-                <p className="text-sm text-muted-foreground">
-                  Total items: <span className="font-bold text-foreground">{items.length}</span>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Remaining: <span className="font-bold text-accent">{availableItems.length}</span>
-                </p>
-              </div>
-              <div className="flex gap-2 mt-4">
-                <Button
-                  onClick={() => fileInputRef.current?.click()}
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
-                >
-                  <UploadSimple className="w-4 h-4 mr-2" weight="bold" />
-                  Upload
-                </Button>
-                <Button
-                  onClick={downloadInputData}
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
-                  disabled={!inputText || inputText.trim().length === 0}
-                >
-                  <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
-                  Download
-                </Button>
-              </div>
-            </Card>
+          <div className="space-y-6">
+            <Collapsible open={itemsPanelOpen} onOpenChange={setItemsPanelOpen}>
+              <Card className="border-2 border-border bg-card overflow-hidden">
+                <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                  <div className="flex items-center gap-2">
+                    <ListBullets className="w-6 h-6 text-accent" weight="bold" />
+                    <h2 className="text-2xl font-bold">Items & Lists</h2>
+                  </div>
+                  {itemsPanelOpen ? (
+                    <CaretUp className="w-5 h-5 text-muted-foreground" weight="bold" />
+                  ) : (
+                    <CaretDown className="w-5 h-5 text-muted-foreground" weight="bold" />
+                  )}
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent>
+                  <div className="px-6 pb-6 space-y-4">
+                    <Tabs value={mode} onValueChange={(v) => setMode(v as 'standard' | 'matchmaking')}>
+                      <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="standard">Standard</TabsTrigger>
+                        <TabsTrigger value="matchmaking">
+                          <Lightning className="w-4 h-4 mr-2" weight="fill" />
+                          Match Making
+                        </TabsTrigger>
+                      </TabsList>
+                      
+                      <TabsContent value="standard" className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                          Add items to select from (one per line)
+                        </p>
+                        <Textarea
+                          id="item-input"
+                          value={(lists || [])[0]?.items || ''}
+                          onChange={(e) => updateList(0, 'items', e.target.value)}
+                          placeholder="John Doe&#10;Jane Smith&#10;Alex Johnson&#10;..."
+                          className="min-h-[300px] text-base font-mono resize-none focus:border-accent focus:glow-accent transition-all"
+                          disabled={isAnimating}
+                        />
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm text-muted-foreground">
+                            Total: <span className="font-bold text-foreground">{getAllItemsArrays()[0]?.length || 0}</span>
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Remaining: <span className="font-bold text-accent">{availableItemsArrays[0]?.length || 0}</span>
+                          </p>
+                        </div>
+                      </TabsContent>
+                      
+                      <TabsContent value="matchmaking" className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                          Create multiple lists to match items together
+                        </p>
+                        <ScrollArea className="max-h-[400px]">
+                          <div className="space-y-4 pr-4">
+                            {(lists || []).map((list, index) => (
+                              <div key={index} className="space-y-2 p-4 rounded-lg bg-muted/30">
+                                <div className="flex items-center justify-between gap-2">
+                                  <Input
+                                    value={list.name}
+                                    onChange={(e) => updateList(index, 'name', e.target.value)}
+                                    className="font-bold"
+                                    disabled={isAnimating}
+                                  />
+                                  {(lists || []).length > 1 && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => removeList(index)}
+                                      disabled={isAnimating}
+                                    >
+                                      <Trash className="w-4 h-4" weight="bold" />
+                                    </Button>
+                                  )}
+                                </div>
+                                <Textarea
+                                  value={list.items}
+                                  onChange={(e) => updateList(index, 'items', e.target.value)}
+                                  placeholder="Item 1&#10;Item 2&#10;Item 3&#10;..."
+                                  className="min-h-[120px] text-sm font-mono resize-none"
+                                  disabled={isAnimating}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                  Total: {parseItems(list.items).length} | 
+                                  Remaining: {availableItemsArrays[index]?.length || 0}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                        <Button
+                          onClick={addList}
+                          variant="outline"
+                          className="w-full border-accent/50 hover:bg-accent/10"
+                          disabled={isAnimating}
+                        >
+                          + Add List
+                        </Button>
+                      </TabsContent>
+                    </Tabs>
+                    
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
+                      >
+                        <UploadSimple className="w-4 h-4 mr-2" weight="bold" />
+                        Upload
+                      </Button>
+                      <Button
+                        onClick={downloadInputData}
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
+                      >
+                        <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
 
             {(selectedHistory || []).length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <Card className="p-6 border-2 border-border bg-card">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-xl font-bold">Selection History</h3>
-                    <Button
-                      onClick={downloadHistory}
-                      variant="outline"
-                      size="sm"
-                      className="border-accent/50 hover:bg-accent/10 hover:border-accent"
-                    >
-                      <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
-                      Download
-                    </Button>
-                  </div>
-                  <ScrollArea className="h-[300px] pr-4">
-                    <div className="space-y-2">
-                      {(selectedHistory || []).map((item, index) => (
-                        <motion.div
-                          key={`${item}-${index}`}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.05 }}
-                          className="flex items-center gap-3 p-3 rounded-lg bg-muted/50"
+              <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen}>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  <Card className="border-2 border-border bg-card overflow-hidden">
+                    <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                      <h3 className="text-xl font-bold">Selection History</h3>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            downloadHistory()
+                          }}
+                          variant="outline"
+                          size="sm"
+                          className="border-accent/50 hover:bg-accent/10 hover:border-accent"
                         >
-                          <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0">
-                            #{index + 1}
-                          </Badge>
-                          <span className="font-medium">{item}</span>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </Card>
-              </motion.div>
+                          <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
+                          Download
+                        </Button>
+                        {historyPanelOpen ? (
+                          <CaretUp className="w-5 h-5 text-muted-foreground" weight="bold" />
+                        ) : (
+                          <CaretDown className="w-5 h-5 text-muted-foreground" weight="bold" />
+                        )}
+                      </div>
+                    </CollapsibleTrigger>
+                    
+                    <CollapsibleContent>
+                      <div className="px-6 pb-6">
+                        <ScrollArea className="h-[300px] pr-4">
+                          <div className="space-y-2">
+                            {(selectedHistory || []).map((result, index) => (
+                              <motion.div
+                                key={`${result.timestamp}-${index}`}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.05 }}
+                                className="flex items-start gap-3 p-3 rounded-lg bg-muted/50"
+                              >
+                                <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0 mt-1">
+                                  #{index + 1}
+                                </Badge>
+                                <div className="flex-1">
+                                  {result.items.length === 1 ? (
+                                    <span className="font-medium">{result.items[0]}</span>
+                                  ) : (
+                                    <div className="space-y-1">
+                                      {result.items.map((item, i) => (
+                                        <div key={i} className="flex items-center gap-2">
+                                          <Badge variant="secondary" className="text-xs">
+                                            {(lists || [])[i]?.name || `List ${i + 1}`}
+                                          </Badge>
+                                          <span className="font-medium">{item}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </motion.div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    </CollapsibleContent>
+                  </Card>
+                </motion.div>
+              </Collapsible>
             )}
-          </motion.div>
+          </div>
 
           <motion.div
             initial={{ opacity: 0, x: 20 }}
@@ -364,29 +707,12 @@ function App() {
             className="space-y-6"
           >
             <Card className="p-8 border-2 border-accent/50 bg-card relative overflow-hidden">
-              <div
-                className="absolute inset-0 opacity-10"
-                style={{
-                  backgroundImage: `repeating-linear-gradient(
-                    45deg,
-                    oklch(0.75 0.15 230),
-                    oklch(0.75 0.15 230) 10px,
-                    transparent 10px,
-                    transparent 20px
-                  ), repeating-linear-gradient(
-                    -45deg,
-                    oklch(0.65 0.25 310),
-                    oklch(0.65 0.25 310) 10px,
-                    transparent 10px,
-                    transparent 20px
-                  )`
-                }}
-              />
+              <SpotlightAnimation isAnimating={isAnimating} isRevealed={isRevealed} />
               
               <div className="relative z-10">
                 <div className="flex items-center justify-center gap-3 mb-6">
                   <Sparkle className="w-8 h-8 text-accent" weight="fill" />
-                  <h2 className="text-3xl font-bold">on the spot...</h2>
+                  <h2 className="text-3xl font-bold">On the Spot...</h2>
                   <Sparkle className="w-8 h-8 text-accent" weight="fill" />
                 </div>
 
@@ -406,28 +732,56 @@ function App() {
                   }`}
                 >
                   <AnimatePresence mode="wait">
-                    {currentDisplay ? (
+                    {currentDisplay.length > 0 ? (
                       <motion.div
-                        key={currentDisplay}
+                        key={currentDisplay.join('-')}
                         initial={{ scale: 0.8, opacity: 0 }}
                         animate={{
-                          scale: lastSelected === currentDisplay ? [1, 1.1, 1] : 1,
+                          scale: isRevealed ? [1, 1.1, 1] : 1,
                           opacity: 1
                         }}
                         exit={{ scale: 0.8, opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="text-center"
+                        className="text-center w-full"
                       >
-                        <p
-                          className={`font-bold break-words ${
-                            lastSelected === currentDisplay
-                              ? 'text-accent text-5xl md:text-7xl'
-                              : 'text-foreground text-4xl md:text-6xl'
-                          }`}
-                          style={{ letterSpacing: '-0.02em' }}
-                        >
-                          {currentDisplay}
-                        </p>
+                        {currentDisplay.length === 1 ? (
+                          <p
+                            className={`font-bold break-words ${
+                              isRevealed
+                                ? 'text-accent text-5xl md:text-7xl'
+                                : 'text-foreground text-4xl md:text-6xl'
+                            }`}
+                            style={{ letterSpacing: '-0.02em' }}
+                          >
+                            {currentDisplay[0]}
+                          </p>
+                        ) : (
+                          <div className="space-y-4">
+                            {currentDisplay.map((item, i) => (
+                              <div key={i} className="space-y-2">
+                                <Badge 
+                                  variant="outline" 
+                                  className={`${
+                                    isRevealed 
+                                      ? 'bg-accent/30 text-accent border-accent' 
+                                      : 'bg-primary/20 text-primary border-primary'
+                                  }`}
+                                >
+                                  {(lists || [])[i]?.name || `List ${i + 1}`}
+                                </Badge>
+                                <p
+                                  className={`font-bold break-words ${
+                                    isRevealed
+                                      ? 'text-accent text-3xl md:text-5xl'
+                                      : 'text-foreground text-2xl md:text-4xl'
+                                  }`}
+                                >
+                                  {item}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </motion.div>
                     ) : (
                       <motion.div
@@ -437,7 +791,7 @@ function App() {
                         className="text-center"
                       >
                         <p className="text-muted-foreground text-2xl">
-                          {items.length === 0
+                          {totalRounds === 0
                             ? 'Add items to get started'
                             : allItemsSelected
                             ? 'All items selected! Click Reset to start over'
@@ -448,36 +802,42 @@ function App() {
                   </AnimatePresence>
                 </div>
 
-                <div className="mt-8 flex justify-center">
-                  {allItemsSelected ? (
-                    <Button
-                      onClick={handleReset}
-                      size="lg"
-                      className="px-12 py-8 text-2xl font-bold bg-secondary hover:bg-secondary/90 text-secondary-foreground rounded-xl shadow-2xl hover:scale-105 transition-all"
-                    >
-                      <ArrowsClockwise className="w-8 h-8 mr-3" weight="bold" />
-                      RESET
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={runSelection}
-                      disabled={!canRun}
-                      size="lg"
-                      className={`px-12 py-8 text-2xl font-bold rounded-xl shadow-2xl transition-all ${
-                        canRun
-                          ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
-                          : 'bg-muted text-muted-foreground cursor-not-allowed'
-                      }`}
-                    >
-                      <Play className="w-8 h-8 mr-3" weight="fill" />
-                      {isAnimating ? 'SPINNING...' : 'RUN'}
-                    </Button>
-                  )}
+                <div className="mt-8 flex justify-center gap-4">
+                  <Button
+                    onClick={handleReset}
+                    size="lg"
+                    variant="outline"
+                    className="px-8 py-6 text-xl font-bold border-2 border-secondary hover:bg-secondary/20 rounded-xl"
+                  >
+                    <ArrowsClockwise className="w-6 h-6 mr-2" weight="bold" />
+                    RESET
+                  </Button>
+                  
+                  <Button
+                    onClick={runSelection}
+                    disabled={!canRun}
+                    size="lg"
+                    className={`px-12 py-6 text-2xl font-bold rounded-xl shadow-2xl transition-all ${
+                      canRun
+                        ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
+                        : 'bg-muted text-muted-foreground cursor-not-allowed'
+                    }`}
+                  >
+                    <Play className="w-8 h-8 mr-3" weight="fill" />
+                    {isAnimating ? 'SPINNING...' : 'RUN'}
+                  </Button>
                 </div>
 
-                {items.length > 0 && items.length < 2 && (
+                {totalRounds === 0 && (
+                  <p className="text-center text-muted-foreground text-sm mt-4">
+                    Add items to your list{mode === 'matchmaking' ? 's' : ''} to get started
+                  </p>
+                )}
+                {totalRounds > 0 && !canRun && !isAnimating && !allItemsSelected && (
                   <p className="text-center text-destructive text-sm mt-4">
-                    Add at least 2 items to run the selector
+                    {mode === 'matchmaking' 
+                      ? 'All lists must have at least 1 remaining item'
+                      : 'Add at least 1 item to continue'}
                   </p>
                 )}
               </div>
@@ -487,7 +847,7 @@ function App() {
       </div>
       <Toaster position="top-center" richColors />
     </div>
-  );
+  )
 }
 
 export default App

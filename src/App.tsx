@@ -862,7 +862,7 @@ function App() {
               <div className="relative z-10">
                 <div className="flex items-center justify-center gap-3 mb-8">
                   <Sparkle className="w-10 h-10 text-accent" weight="fill" />
-                  <h2 className="text-4xl md:text-5xl font-bold">On the Spot...</h2>
+                  <h2 className="text-4xl md:text-5xl font-bold">in the Spot...</h2>
                   <Sparkle className="w-10 h-10 text-accent" weight="fill" />
                 </div>
 

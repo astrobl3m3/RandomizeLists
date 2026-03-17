@@ -184,7 +184,6 @@ function App() {
     if (!canRun) return
 
     setIsAnimating(true)
-    setLastSelected([])
     setIsRevealed(false)
     
     const animationDuration = 3000
@@ -202,8 +201,10 @@ function App() {
     
     let elapsed = 0
     const startTime = Date.now()
+    let fastCycleId: ReturnType<typeof setInterval> | null = null
+    let slowCycleId: ReturnType<typeof setInterval> | null = null
 
-    const fastCycle = setInterval(() => {
+    fastCycleId = setInterval(() => {
       const randomSelections = capturedAvailableItems.map(items => {
         if (items.length === 0) return ''
         const randomIndex = Math.floor(Math.random() * items.length)
@@ -214,9 +215,9 @@ function App() {
       
       elapsed = Date.now() - startTime
       if (elapsed >= fastCycleDuration) {
-        clearInterval(fastCycle)
+        if (fastCycleId) clearInterval(fastCycleId)
         
-        const slowCycle = setInterval(() => {
+        slowCycleId = setInterval(() => {
           const randomSelections = capturedAvailableItems.map(items => {
             if (items.length === 0) return ''
             const randomIndex = Math.floor(Math.random() * items.length)
@@ -227,20 +228,21 @@ function App() {
           
           elapsed = Date.now() - startTime
           if (elapsed >= animationDuration) {
-            clearInterval(slowCycle)
+            if (slowCycleId) clearInterval(slowCycleId)
             
             setCurrentDisplay(finalSelections)
             setLastSelected(finalSelections)
-            setIsRevealed(true)
-            
             setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
             
-            playRevealSound()
-            triggerConfetti()
+            setTimeout(() => {
+              setIsRevealed(true)
+              playRevealSound()
+              triggerConfetti()
+            }, 50)
             
             setTimeout(() => {
               setIsAnimating(false)
-            }, 500)
+            }, 400)
           }
         }, slowInterval)
       }

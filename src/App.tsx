@@ -261,10 +261,12 @@ function App() {
   }
 
   const handleReset = () => {
+    setIsAnimating(false)
     setSelectedHistory([])
     setCurrentDisplay([])
     setLastSelected([])
     setIsRevealed(false)
+    finalSelectionsRef.current = []
     toast.success('Round reset complete')
   }
 

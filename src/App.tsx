@@ -456,7 +456,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-4 md:p-8">
+    <div className="min-h-screen bg-background text-foreground p-2 sm:p-4 md:p-8">
       <input
         ref={fileInputRef}
         type="file"
@@ -464,21 +464,21 @@ function App() {
         onChange={handleFileUpload}
         className="hidden"
       />
-      <div className="max-w-7xl mx-auto flex flex-col h-[calc(100vh-4rem)]">
+      <div className="max-w-7xl mx-auto flex flex-col h-[calc(100vh-1rem)] sm:h-[calc(100vh-2rem)] md:h-[calc(100vh-4rem)]">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-6"
+          className="mb-4 md:mb-6 flex-shrink-0"
         >
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-4">
-            <h1 className="text-4xl md:text-6xl font-bold text-gradient">SPOTLIGHT</h1>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-2 md:gap-4 mb-2 md:mb-4">
+            <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold text-gradient">SPOTLIGHT</h1>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 flex-wrap justify-center">
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="border-accent/50 hover:bg-accent/10">
-                    <FloppyDisk className="w-4 h-4 mr-2" weight="bold" />
-                    Save Preset
+                  <Button variant="outline" size="sm" className="border-accent/50 hover:bg-accent/10 text-xs sm:text-sm">
+                    <FloppyDisk className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" weight="bold" />
+                    Save
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
@@ -507,9 +507,9 @@ function App() {
               {(presets || []).length > 0 && (
                 <>
                   <Select value={activePresetId || undefined} onValueChange={loadPreset}>
-                    <SelectTrigger className="w-[200px] border-accent/50">
-                      <FolderOpen className="w-4 h-4 mr-2" weight="bold" />
-                      <SelectValue placeholder="Load Preset" />
+                    <SelectTrigger className="w-[140px] sm:w-[180px] md:w-[200px] border-accent/50 text-xs sm:text-sm">
+                      <FolderOpen className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" weight="bold" />
+                      <SelectValue placeholder="Load" />
                     </SelectTrigger>
                     <SelectContent>
                       {(presets || []).map(preset => (
@@ -523,7 +523,7 @@ function App() {
                   <Dialog open={presetsManagerOpen} onOpenChange={setPresetsManagerOpen}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" className="border-accent/50 hover:bg-accent/10">
-                        <Faders className="w-4 h-4" weight="bold" />
+                        <Faders className="w-3 h-3 sm:w-4 sm:h-4" weight="bold" />
                       </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-2xl max-h-[80vh]">
@@ -637,11 +637,11 @@ function App() {
           )}
         </motion.div>
 
-        <div className="flex-1 flex flex-col lg:flex-row gap-6 overflow-hidden">
-          <div className="lg:w-80 xl:w-96 flex-shrink-0 space-y-4 overflow-y-auto">
-            <Collapsible open={itemsPanelOpen} onOpenChange={setItemsPanelOpen}>
-              <Card className="border-2 border-border bg-card overflow-hidden">
-                <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
+        <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-0">
+          <div className="lg:w-80 xl:w-96 flex-shrink-0 space-y-4 flex flex-col min-h-0 max-h-full overflow-hidden">
+            <Collapsible open={itemsPanelOpen} onOpenChange={setItemsPanelOpen} className="flex flex-col min-h-0 overflow-hidden">
+              <Card className="border-2 border-border bg-card flex flex-col min-h-0 overflow-hidden">
+                <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0">
                   <div className="flex items-center gap-2">
                     <ListBullets className="w-5 h-5 text-accent" weight="bold" />
                     <h2 className="text-lg font-bold">Items & Lists</h2>
@@ -653,120 +653,122 @@ function App() {
                   )}
                 </CollapsibleTrigger>
                 
-                <CollapsibleContent>
-                  <div className="px-4 pb-4 space-y-4">
-                    <Tabs value={mode} onValueChange={(v) => setMode(v as 'standard' | 'matchmaking')}>
-                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="standard">Standard</TabsTrigger>
-                        <TabsTrigger value="matchmaking">
-                          <Lightning className="w-4 h-4 mr-2" weight="fill" />
-                          Match Making
-                        </TabsTrigger>
-                      </TabsList>
-                      
-                      <TabsContent value="standard" className="space-y-4">
-                        <p className="text-sm text-muted-foreground">
-                          Add items to select from (one per line)
-                        </p>
-                        <Textarea
-                          id="item-input"
-                          value={(lists || [])[0]?.items || ''}
-                          onChange={(e) => updateList(0, 'items', e.target.value)}
-                          placeholder="John Doe&#10;Jane Smith&#10;Alex Johnson&#10;..."
-                          className="min-h-[300px] text-base font-mono resize-none focus:border-accent focus:glow-accent transition-all"
-                          disabled={isAnimating}
-                        />
-                        <div className="flex items-center justify-between">
+                <CollapsibleContent className="flex-1 min-h-0 overflow-hidden flex flex-col">
+                  <ScrollArea className="flex-1 min-h-0">
+                    <div className="px-4 pb-4 space-y-4">
+                      <Tabs value={mode} onValueChange={(v) => setMode(v as 'standard' | 'matchmaking')}>
+                        <TabsList className="grid w-full grid-cols-2">
+                          <TabsTrigger value="standard">Standard</TabsTrigger>
+                          <TabsTrigger value="matchmaking">
+                            <Lightning className="w-4 h-4 mr-2" weight="fill" />
+                            Match Making
+                          </TabsTrigger>
+                        </TabsList>
+                        
+                        <TabsContent value="standard" className="space-y-4">
                           <p className="text-sm text-muted-foreground">
-                            Total: <span className="font-bold text-foreground">{getAllItemsArrays()[0]?.length || 0}</span>
+                            Add items to select from (one per line)
                           </p>
+                          <Textarea
+                            id="item-input"
+                            value={(lists || [])[0]?.items || ''}
+                            onChange={(e) => updateList(0, 'items', e.target.value)}
+                            placeholder="John Doe&#10;Jane Smith&#10;Alex Johnson&#10;..."
+                            className="min-h-[200px] max-h-[50vh] text-base font-mono resize-y focus:border-accent focus:glow-accent transition-all"
+                            disabled={isAnimating}
+                          />
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm text-muted-foreground">
+                              Total: <span className="font-bold text-foreground">{getAllItemsArrays()[0]?.length || 0}</span>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              Remaining: <span className="font-bold text-accent">{availableItemsArrays[0]?.length || 0}</span>
+                            </p>
+                          </div>
+                        </TabsContent>
+                        
+                        <TabsContent value="matchmaking" className="space-y-4">
                           <p className="text-sm text-muted-foreground">
-                            Remaining: <span className="font-bold text-accent">{availableItemsArrays[0]?.length || 0}</span>
+                            Create multiple lists to match items together
                           </p>
-                        </div>
-                      </TabsContent>
-                      
-                      <TabsContent value="matchmaking" className="space-y-4">
-                        <p className="text-sm text-muted-foreground">
-                          Create multiple lists to match items together
-                        </p>
-                        <ScrollArea className="max-h-[400px]">
-                          <div className="space-y-4 pr-4">
-                            {(lists || []).map((list, index) => (
-                              <div key={index} className="space-y-2 p-4 rounded-lg bg-muted/30">
-                                <div className="flex items-center justify-between gap-2">
-                                  <Input
-                                    value={list.name}
-                                    onChange={(e) => updateList(index, 'name', e.target.value)}
-                                    className="font-bold"
+                          <div className="max-h-[40vh] overflow-y-auto">
+                            <div className="space-y-4 pr-2">
+                              {(lists || []).map((list, index) => (
+                                <div key={index} className="space-y-2 p-4 rounded-lg bg-muted/30">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <Input
+                                      value={list.name}
+                                      onChange={(e) => updateList(index, 'name', e.target.value)}
+                                      className="font-bold"
+                                      disabled={isAnimating}
+                                    />
+                                    {(lists || []).length > 1 && (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => removeList(index)}
+                                        disabled={isAnimating}
+                                      >
+                                        <Trash className="w-4 h-4" weight="bold" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                  <Textarea
+                                    value={list.items}
+                                    onChange={(e) => updateList(index, 'items', e.target.value)}
+                                    placeholder="Item 1&#10;Item 2&#10;Item 3&#10;..."
+                                    className="min-h-[100px] max-h-[200px] text-sm font-mono resize-y"
                                     disabled={isAnimating}
                                   />
-                                  {(lists || []).length > 1 && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => removeList(index)}
-                                      disabled={isAnimating}
-                                    >
-                                      <Trash className="w-4 h-4" weight="bold" />
-                                    </Button>
-                                  )}
+                                  <p className="text-xs text-muted-foreground">
+                                    Total: {parseItems(list.items).length} | 
+                                    Remaining: {availableItemsArrays[index]?.length || 0}
+                                  </p>
                                 </div>
-                                <Textarea
-                                  value={list.items}
-                                  onChange={(e) => updateList(index, 'items', e.target.value)}
-                                  placeholder="Item 1&#10;Item 2&#10;Item 3&#10;..."
-                                  className="min-h-[120px] text-sm font-mono resize-none"
-                                  disabled={isAnimating}
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                  Total: {parseItems(list.items).length} | 
-                                  Remaining: {availableItemsArrays[index]?.length || 0}
-                                </p>
-                              </div>
-                            ))}
+                              ))}
+                            </div>
                           </div>
-                        </ScrollArea>
+                          <Button
+                            onClick={addList}
+                            variant="outline"
+                            className="w-full border-accent/50 hover:bg-accent/10"
+                            disabled={isAnimating}
+                          >
+                            + Add List
+                          </Button>
+                        </TabsContent>
+                      </Tabs>
+                      
+                      <div className="flex gap-2">
                         <Button
-                          onClick={addList}
+                          onClick={() => fileInputRef.current?.click()}
                           variant="outline"
-                          className="w-full border-accent/50 hover:bg-accent/10"
-                          disabled={isAnimating}
+                          size="sm"
+                          className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
                         >
-                          + Add List
+                          <UploadSimple className="w-4 h-4 mr-2" weight="bold" />
+                          Upload
                         </Button>
-                      </TabsContent>
-                    </Tabs>
-                    
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() => fileInputRef.current?.click()}
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
-                      >
-                        <UploadSimple className="w-4 h-4 mr-2" weight="bold" />
-                        Upload
-                      </Button>
-                      <Button
-                        onClick={downloadInputData}
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
-                      >
-                        <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
-                        Download
-                      </Button>
+                        <Button
+                          onClick={downloadInputData}
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
+                        >
+                          <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
+                          Download
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  </ScrollArea>
                 </CollapsibleContent>
               </Card>
             </Collapsible>
 
             {(selectedHistory || []).length > 0 && (
-              <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen}>
+              <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen} className="flex-shrink-0">
                 <Card className="border-2 border-border bg-card overflow-hidden">
-                  <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                  <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0">
                     <h3 className="text-lg font-bold">History</h3>
                     <div className="flex items-center gap-2">
                       <Button
@@ -789,8 +791,8 @@ function App() {
                   </CollapsibleTrigger>
                   
                   <CollapsibleContent>
-                    <div className="px-4 pb-4">
-                      <ScrollArea className="h-[250px] pr-4">
+                    <ScrollArea className="max-h-[30vh]">
+                      <div className="px-4 pb-4">
                         <div className="space-y-2">
                           {(selectedHistory || []).map((result, index) => (
                             <div
@@ -819,8 +821,8 @@ function App() {
                             </div>
                           ))}
                         </div>
-                      </ScrollArea>
-                    </div>
+                      </div>
+                    </ScrollArea>
                   </CollapsibleContent>
                 </Card>
               </Collapsible>

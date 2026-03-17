@@ -200,17 +200,14 @@ function App() {
       return items[randomIndex]
     })
     
-    finalSelectionsRef.current = finalSelections
+    finalSelectionsRef.current = [...finalSelections]
     
     let elapsed = 0
     const startTime = Date.now()
     let fastCycleId: ReturnType<typeof setInterval> | null = null
     let slowCycleId: ReturnType<typeof setInterval> | null = null
-    let isComplete = false
 
     fastCycleId = setInterval(() => {
-      if (isComplete) return
-      
       const randomSelections = capturedAvailableItems.map(items => {
         if (items.length === 0) return ''
         const randomIndex = Math.floor(Math.random() * items.length)
@@ -221,18 +218,22 @@ function App() {
       
       elapsed = Date.now() - startTime
       if (elapsed >= fastCycleDuration) {
-        if (fastCycleId) clearInterval(fastCycleId)
+        if (fastCycleId) {
+          clearInterval(fastCycleId)
+          fastCycleId = null
+        }
         
         slowCycleId = setInterval(() => {
-          if (isComplete) return
-          
           elapsed = Date.now() - startTime
           
           if (elapsed >= animationDuration) {
-            isComplete = true
-            if (slowCycleId) clearInterval(slowCycleId)
+            if (slowCycleId) {
+              clearInterval(slowCycleId)
+              slowCycleId = null
+            }
             
-            const selectionsToSave = finalSelectionsRef.current
+            const selectionsToSave = [...finalSelectionsRef.current]
+            
             setCurrentDisplay(selectionsToSave)
             setLastSelected(selectionsToSave)
             setSelectedHistory(current => [...(current || []), { items: selectionsToSave, timestamp: Date.now() }])
@@ -262,11 +263,11 @@ function App() {
 
   const handleReset = () => {
     setIsAnimating(false)
-    setSelectedHistory([])
+    setIsRevealed(false)
     setCurrentDisplay([])
     setLastSelected([])
-    setIsRevealed(false)
     finalSelectionsRef.current = []
+    setSelectedHistory([])
     toast.success('Round reset complete')
   }
 

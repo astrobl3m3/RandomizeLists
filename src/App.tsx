@@ -888,48 +888,48 @@ function App() {
                       )}
                     </div>
                   </ScrollArea>
-
-                  <div className="flex-shrink-0 px-4 pb-4 pt-2 border-t-2 border-border">
-                    <div className="flex justify-center gap-4">
-                      <Button
-                        onClick={handleReset}
-                        size="lg"
-                        variant="outline"
-                        className="px-8 py-6 text-xl font-bold border-2 border-secondary hover:bg-secondary/20 rounded-xl"
-                      >
-                        <ArrowsClockwise className="w-6 h-6 mr-2" weight="bold" />
-                        RESET
-                      </Button>
-                      
-                      <Button
-                        onClick={runSelection}
-                        disabled={!canRun}
-                        size="lg"
-                        className={`px-12 py-6 text-2xl font-bold rounded-xl shadow-2xl transition-all ${
-                          canRun
-                            ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
-                            : 'bg-muted text-muted-foreground cursor-not-allowed'
-                        }`}
-                      >
-                        <Play className="w-7 h-7 mr-2" weight="fill" />
-                        {isAnimating ? 'SPINNING...' : 'RUN'}
-                      </Button>
-                    </div>
-                    
-                    {totalRounds > 0 && !canRun && !isAnimating && !allItemsSelected && (
-                      <p className="text-center text-destructive text-sm mt-3">
-                        {mode === 'matchmaking' 
-                          ? 'All lists must have at least 1 remaining item'
-                          : 'Add at least 1 item to continue'}
-                      </p>
-                    )}
-                    {allItemsSelected && (
-                      <p className="text-center text-accent text-sm mt-3 font-bold">
-                        All items selected! Click Reset to start over
-                      </p>
-                    )}
-                  </div>
                 </CollapsibleContent>
+                
+                <div className="flex-shrink-0 px-4 pb-4 pt-2 border-t-2 border-border relative z-10">
+                  <div className="flex justify-center gap-4">
+                    <Button
+                      onClick={handleReset}
+                      size="lg"
+                      variant="outline"
+                      className="px-8 py-6 text-xl font-bold border-2 border-secondary hover:bg-secondary/20 rounded-xl"
+                    >
+                      <ArrowsClockwise className="w-6 h-6 mr-2" weight="bold" />
+                      RESET
+                    </Button>
+                    
+                    <Button
+                      onClick={runSelection}
+                      disabled={!canRun}
+                      size="lg"
+                      className={`px-12 py-6 text-2xl font-bold rounded-xl shadow-2xl transition-all ${
+                        canRun
+                          ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
+                          : 'bg-muted text-muted-foreground cursor-not-allowed'
+                      }`}
+                    >
+                      <Play className="w-7 h-7 mr-2" weight="fill" />
+                      {isAnimating ? 'SPINNING...' : 'RUN'}
+                    </Button>
+                  </div>
+                  
+                  {totalRounds > 0 && !canRun && !isAnimating && !allItemsSelected && (
+                    <p className="text-center text-destructive text-sm mt-3">
+                      {mode === 'matchmaking' 
+                        ? 'All lists must have at least 1 remaining item'
+                        : 'Add at least 1 item to continue'}
+                    </p>
+                  )}
+                  {allItemsSelected && (
+                    <p className="text-center text-accent text-sm mt-3 font-bold">
+                      All items selected! Click Reset to start over
+                    </p>
+                  )}
+                </div>
               </Card>
             </Collapsible>
           </div>

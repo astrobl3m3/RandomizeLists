@@ -19,12 +19,8 @@ export function SpotlightAnimation({ isAnimating, isRevealed }: SpotlightAnimati
     const ctx = canvas.getContext('2d', { alpha: true })
     if (!ctx) return
 
-    const resizeCanvas = () => {
-      canvas.width = canvas.offsetWidth
-      canvas.height = canvas.offsetHeight
-    }
-    resizeCanvas()
-    window.addEventListener('resize', resizeCanvas)
+    canvas.width = 1024
+    canvas.height = 1024
 
     const drawSpotlight = (angle: number, alpha: number, convergeFactor: number) => {
       const centerX = canvas.width / 2
@@ -96,7 +92,6 @@ export function SpotlightAnimation({ isAnimating, isRevealed }: SpotlightAnimati
     animate()
 
     return () => {
-      window.removeEventListener('resize', resizeCanvas)
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current)
       }
@@ -106,7 +101,8 @@ export function SpotlightAnimation({ isAnimating, isRevealed }: SpotlightAnimati
   return (
     <motion.canvas
       ref={canvasRef}
-      className="absolute inset-0 pointer-events-none"
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+      style={{ width: '1024px', height: '1024px' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: isAnimating || isRevealed ? 1 : 0.3 }}
       transition={{ duration: 0.5 }}

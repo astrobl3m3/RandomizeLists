@@ -240,9 +240,6 @@ function App() {
             
             setTimeout(() => {
               setIsAnimating(false)
-              setTimeout(() => {
-                setIsRevealed(false)
-              }, 2000)
             }, 500)
           }
         }, slowInterval)
@@ -879,6 +876,8 @@ function App() {
                   className={`min-h-[400px] flex items-center justify-center p-12 rounded-xl border-4 ${
                     isAnimating
                       ? 'border-accent bg-accent/10 glow-accent'
+                      : lastSelected.length > 0 && !isAnimating
+                      ? 'border-accent/50 bg-accent/5'
                       : 'border-primary/30 bg-primary/5'
                   }`}
                 >
@@ -898,7 +897,7 @@ function App() {
                         {currentDisplay.length === 1 ? (
                           <p
                             className={`font-bold break-words ${
-                              isRevealed
+                              isRevealed || (!isAnimating && lastSelected.length > 0)
                                 ? 'text-accent text-6xl md:text-8xl'
                                 : 'text-foreground text-5xl md:text-7xl'
                             }`}
@@ -913,7 +912,7 @@ function App() {
                                 <Badge 
                                   variant="outline" 
                                   className={`text-base ${
-                                    isRevealed 
+                                    isRevealed || (!isAnimating && lastSelected.length > 0)
                                       ? 'bg-accent/30 text-accent border-accent' 
                                       : 'bg-primary/20 text-primary border-primary'
                                   }`}
@@ -922,7 +921,7 @@ function App() {
                                 </Badge>
                                 <p
                                   className={`font-bold break-words ${
-                                    isRevealed
+                                    isRevealed || (!isAnimating && lastSelected.length > 0)
                                       ? 'text-accent text-4xl md:text-6xl'
                                       : 'text-foreground text-3xl md:text-5xl'
                                   }`}

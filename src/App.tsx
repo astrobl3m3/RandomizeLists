@@ -250,16 +250,13 @@ function App() {
         onChange={handleFileUpload}
         className="hidden"
       />
-      
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-8"
         >
-          <h1 className="text-4xl md:text-6xl font-bold mb-2 text-gradient">
-            SuperFun Random Selector
-          </h1>
+          <h1 className="text-4xl md:text-6xl font-bold mb-2 text-gradient">SuperFun Random Selector</h1>
           <p className="text-muted-foreground text-lg">
             The most exciting way to pick a winner!
           </p>
@@ -389,7 +386,7 @@ function App() {
               <div className="relative z-10">
                 <div className="flex items-center justify-center gap-3 mb-6">
                   <Sparkle className="w-8 h-8 text-accent" weight="fill" />
-                  <h2 className="text-3xl font-bold">Selection Display</h2>
+                  <h2 className="text-3xl font-bold">on the spot...</h2>
                   <Sparkle className="w-8 h-8 text-accent" weight="fill" />
                 </div>
 
@@ -490,7 +487,7 @@ function App() {
       </div>
       <Toaster position="top-center" richColors />
     </div>
-  )
+  );
 }
 
 export default App

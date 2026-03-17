@@ -45,7 +45,7 @@ function App() {
   const [lastSelected, setLastSelected] = useState<string[]>([])
   const [isRevealed, setIsRevealed] = useState(false)
   
-  const [itemsPanelOpen, setItemsPanelOpen] = useState(true)
+  const [itemsPanelOpen, setItemsPanelOpen] = useState(false)
   const [historyPanelOpen, setHistoryPanelOpen] = useState(true)
   
   const [newPresetName, setNewPresetName] = useState('')
@@ -801,7 +801,7 @@ function App() {
             </Collapsible>
 
             <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <Card className="border-2 border-accent/50 bg-card overflow-hidden flex flex-col h-full">
+              <Card className="border-2 border-accent/50 bg-card overflow-hidden flex flex-col h-full min-h-[600px]">
                 <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0 relative z-10">
                   <div className="flex items-center gap-3">
                     <Sparkle className="w-6 h-6 text-accent" weight="fill" />
@@ -829,8 +829,8 @@ function App() {
                   </div>
                 </CollapsibleTrigger>
                 
-                <CollapsibleContent className="flex-1 min-h-0 overflow-hidden flex flex-col relative">
-                  <div className="absolute inset-0 pointer-events-none z-0">
+                <CollapsibleContent className="flex-1 min-h-0 overflow-hidden flex flex-col relative min-h-[500px]">
+                  <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
                     <SpotlightAnimation isAnimating={isAnimating} isRevealed={isRevealed} />
                   </div>
                   

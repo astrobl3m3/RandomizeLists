@@ -101,8 +101,13 @@ export function SpotlightAnimation({ isAnimating, isRevealed }: SpotlightAnimati
   return (
     <motion.canvas
       ref={canvasRef}
-      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-      style={{ width: '1024px', height: '1024px' }}
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0"
+      style={{ 
+        width: '1024px', 
+        height: '1024px',
+        maxWidth: '100%',
+        maxHeight: '100%'
+      }}
       initial={{ opacity: 0 }}
       animate={{ opacity: isAnimating || isRevealed ? 1 : 0.3 }}
       transition={{ duration: 0.5 }}

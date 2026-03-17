@@ -199,6 +199,9 @@ function App() {
       return items[randomIndex]
     })
     
+    setLastSelected(finalSelections)
+    setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
+    
     let elapsed = 0
     const startTime = Date.now()
     let fastCycleId: ReturnType<typeof setInterval> | null = null
@@ -224,8 +227,6 @@ function App() {
             if (slowCycleId) clearInterval(slowCycleId)
             
             setCurrentDisplay(finalSelections)
-            setLastSelected(finalSelections)
-            setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
             
             setTimeout(() => {
               setIsRevealed(true)

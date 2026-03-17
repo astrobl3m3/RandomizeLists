@@ -233,11 +233,12 @@ function App() {
             setLastSelected(finalSelections)
             setIsRevealed(true)
             
+            setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
+            
             playRevealSound()
             triggerConfetti()
             
             setTimeout(() => {
-              setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
               setIsAnimating(false)
               setTimeout(() => {
                 setIsRevealed(false)

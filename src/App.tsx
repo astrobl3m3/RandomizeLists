@@ -672,8 +672,8 @@ function App() {
           )}
         </motion.div>
 
-        <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-0">
-          <div className="lg:w-80 xl:w-96 flex-shrink-0 space-y-4 flex flex-col min-h-0 max-h-full overflow-hidden">
+        <div className="flex-1 flex gap-6 min-h-0">
+          <div className="w-full max-w-2xl mx-auto space-y-4 flex flex-col min-h-0">
             <Collapsible open={itemsPanelOpen} onOpenChange={setItemsPanelOpen} className="flex flex-col min-h-0 overflow-hidden">
               <Card className="border-2 border-border bg-card flex flex-col min-h-0 overflow-hidden">
                 <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0">
@@ -800,12 +800,17 @@ function App() {
               </Card>
             </Collapsible>
 
-            {(selectedHistory || []).length > 0 && (
-              <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen} className="flex-shrink-0">
-                <Card className="border-2 border-border bg-card overflow-hidden">
-                  <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0">
-                    <h3 className="text-lg font-bold">History</h3>
-                    <div className="flex items-center gap-2">
+            <Collapsible open={historyPanelOpen} onOpenChange={setHistoryPanelOpen} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <Card className="border-2 border-accent/50 bg-card relative overflow-hidden flex flex-col min-h-0">
+                <SpotlightAnimation isAnimating={isAnimating} isRevealed={isRevealed} />
+                
+                <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors flex-shrink-0 relative z-10">
+                  <div className="flex items-center gap-3">
+                    <Sparkle className="w-6 h-6 text-accent" weight="fill" />
+                    <h2 className="text-2xl font-bold">SPOTLIGHT</h2>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {(selectedHistory || []).length > 0 && (
                       <Button
                         onClick={(e) => {
                           e.stopPropagation()
@@ -817,198 +822,117 @@ function App() {
                       >
                         <DownloadSimple className="w-4 h-4" weight="bold" />
                       </Button>
-                      {historyPanelOpen ? (
-                        <CaretUp className="w-5 h-5 text-muted-foreground" weight="bold" />
-                      ) : (
-                        <CaretDown className="w-5 h-5 text-muted-foreground" weight="bold" />
-                      )}
+                    )}
+                    {historyPanelOpen ? (
+                      <CaretUp className="w-5 h-5 text-muted-foreground" weight="bold" />
+                    ) : (
+                      <CaretDown className="w-5 h-5 text-muted-foreground" weight="bold" />
+                    )}
+                  </div>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent className="flex-1 min-h-0 overflow-hidden flex flex-col relative z-10">
+                  {totalRounds > 0 && (
+                    <div className="text-center px-4 pt-2 pb-4 flex-shrink-0">
+                      <Badge className="bg-primary text-primary-foreground text-lg px-5 py-2">
+                        Round {currentRound + (isAnimating ? 1 : 0)} of {totalRounds}
+                      </Badge>
                     </div>
-                  </CollapsibleTrigger>
-                  
-                  <CollapsibleContent>
-                    <ScrollArea className="max-h-[30vh]">
-                      <div className="px-4 pb-4">
-                        <div className="space-y-2">
+                  )}
+
+                  <ScrollArea className="flex-1 min-h-0">
+                    <div className="px-4 pb-4">
+                      {(selectedHistory || []).length === 0 ? (
+                        <div className="text-center py-12">
+                          <p className="text-muted-foreground text-xl">
+                            {totalRounds === 0
+                              ? 'Add items to get started'
+                              : 'Click RUN to begin selecting'}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
                           {(selectedHistory || []).map((result, index) => (
-                            <div
+                            <motion.div
                               key={`${result.timestamp}-${index}`}
-                              className="p-3 rounded-lg bg-muted/50 text-sm"
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className={`p-4 rounded-lg border-2 transition-all ${
+                                index === (selectedHistory || []).length - 1 && isRevealed
+                                  ? 'bg-accent/20 border-accent glow-accent'
+                                  : 'bg-muted/50 border-border'
+                              }`}
                             >
-                              <div className="flex items-center gap-2 mb-2">
-                                <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0 text-xs">
+                              <div className="flex items-center gap-2 mb-3">
+                                <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0">
                                   #{index + 1}
                                 </Badge>
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-3">
                                 {result.items.length === 1 ? (
-                                  <span className="font-medium block">{result.items[0]}</span>
+                                  <span className="font-bold text-xl block text-accent">{result.items[0]}</span>
                                 ) : (
                                   result.items.map((item, i) => (
                                     <div key={i} className="flex flex-col gap-1">
                                       <Badge variant="secondary" className="text-xs w-fit">
                                         {(lists || [])[i]?.name || `List ${i + 1}`}
                                       </Badge>
-                                      <span className="font-medium pl-2">{item}</span>
+                                      <span className="font-bold text-lg pl-2 text-accent">{item}</span>
                                     </div>
                                   ))
                                 )}
                               </div>
-                            </div>
+                            </motion.div>
                           ))}
                         </div>
-                      </div>
-                    </ScrollArea>
-                  </CollapsibleContent>
-                </Card>
-              </Collapsible>
-            )}
-          </div>
+                      )}
+                    </div>
+                  </ScrollArea>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 }}
-            className="flex-1 flex items-center justify-center"
-          >
-            <Card className="w-full max-w-4xl p-8 md:p-12 border-2 border-accent/50 bg-card relative overflow-hidden">
-              <SpotlightAnimation isAnimating={isAnimating} isRevealed={isRevealed} />
-              
-              <div className="relative z-10">
-                <div className="flex items-center justify-center gap-3 mb-8">
-                  <Sparkle className="w-10 h-10 text-accent" weight="fill" />
-                  <h2 className="text-4xl md:text-5xl font-bold">in the Spot...</h2>
-                  <Sparkle className="w-10 h-10 text-accent" weight="fill" />
-                </div>
-
-                {totalRounds > 0 && (
-                  <div className="text-center mb-8">
-                    <Badge className="bg-primary text-primary-foreground text-xl px-6 py-3">
-                      Round {currentRound + (isAnimating ? 1 : 0)} of {totalRounds}
-                    </Badge>
-                  </div>
-                )}
-
-                <div
-                  className={`min-h-[400px] flex items-center justify-center p-12 rounded-xl border-4 ${
-                    isAnimating
-                      ? 'border-accent bg-accent/10 glow-accent'
-                      : lastSelected.length > 0 && !isAnimating
-                      ? 'border-accent/50 bg-accent/5'
-                      : 'border-primary/30 bg-primary/5'
-                  }`}
-                >
-                  <AnimatePresence mode="wait">
-                    {currentDisplay.length > 0 ? (
-                      <motion.div
-                        key={currentDisplay.join('-')}
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{
-                          scale: isRevealed ? [1, 1.1, 1] : 1,
-                          opacity: 1
-                        }}
-                        exit={{ scale: 0.8, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="text-center w-full"
+                  <div className="flex-shrink-0 px-4 pb-4 pt-2 border-t-2 border-border">
+                    <div className="flex justify-center gap-4">
+                      <Button
+                        onClick={handleReset}
+                        size="lg"
+                        variant="outline"
+                        className="px-8 py-6 text-xl font-bold border-2 border-secondary hover:bg-secondary/20 rounded-xl"
                       >
-                        {currentDisplay.length === 1 ? (
-                          <p
-                            className={`font-bold break-words ${
-                              isRevealed || (!isAnimating && lastSelected.length > 0)
-                                ? 'text-accent text-6xl md:text-8xl'
-                                : 'text-foreground text-5xl md:text-7xl'
-                            }`}
-                            style={{ letterSpacing: '-0.02em' }}
-                          >
-                            {currentDisplay[0]}
-                          </p>
-                        ) : (
-                          <div className="space-y-6">
-                            {currentDisplay.map((item, i) => (
-                              <div key={i} className="space-y-2">
-                                <Badge 
-                                  variant="outline" 
-                                  className={`text-base ${
-                                    isRevealed || (!isAnimating && lastSelected.length > 0)
-                                      ? 'bg-accent/30 text-accent border-accent' 
-                                      : 'bg-primary/20 text-primary border-primary'
-                                  }`}
-                                >
-                                  {(lists || [])[i]?.name || `List ${i + 1}`}
-                                </Badge>
-                                <p
-                                  className={`font-bold break-words ${
-                                    isRevealed || (!isAnimating && lastSelected.length > 0)
-                                      ? 'text-accent text-4xl md:text-6xl'
-                                      : 'text-foreground text-3xl md:text-5xl'
-                                  }`}
-                                >
-                                  {item}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="text-center"
+                        <ArrowsClockwise className="w-6 h-6 mr-2" weight="bold" />
+                        RESET
+                      </Button>
+                      
+                      <Button
+                        onClick={runSelection}
+                        disabled={!canRun}
+                        size="lg"
+                        className={`px-12 py-6 text-2xl font-bold rounded-xl shadow-2xl transition-all ${
+                          canRun
+                            ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
+                            : 'bg-muted text-muted-foreground cursor-not-allowed'
+                        }`}
                       >
-                        <p className="text-muted-foreground text-3xl">
-                          {totalRounds === 0
-                            ? 'Add items to get started'
-                            : allItemsSelected
-                            ? 'All items selected! Click Reset to start over'
-                            : 'Click RUN to select'}
-                        </p>
-                      </motion.div>
+                        <Play className="w-7 h-7 mr-2" weight="fill" />
+                        {isAnimating ? 'SPINNING...' : 'RUN'}
+                      </Button>
+                    </div>
+                    
+                    {totalRounds > 0 && !canRun && !isAnimating && !allItemsSelected && (
+                      <p className="text-center text-destructive text-sm mt-3">
+                        {mode === 'matchmaking' 
+                          ? 'All lists must have at least 1 remaining item'
+                          : 'Add at least 1 item to continue'}
+                      </p>
                     )}
-                  </AnimatePresence>
-                </div>
-
-                <div className="mt-10 flex justify-center gap-6">
-                  <Button
-                    onClick={handleReset}
-                    size="lg"
-                    variant="outline"
-                    className="px-10 py-7 text-2xl font-bold border-2 border-secondary hover:bg-secondary/20 rounded-xl"
-                  >
-                    <ArrowsClockwise className="w-7 h-7 mr-2" weight="bold" />
-                    RESET
-                  </Button>
-                  
-                  <Button
-                    onClick={runSelection}
-                    disabled={!canRun}
-                    size="lg"
-                    className={`px-16 py-7 text-3xl font-bold rounded-xl shadow-2xl transition-all ${
-                      canRun
-                        ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105 glow-primary'
-                        : 'bg-muted text-muted-foreground cursor-not-allowed'
-                    }`}
-                  >
-                    <Play className="w-9 h-9 mr-3" weight="fill" />
-                    {isAnimating ? 'SPINNING...' : 'RUN'}
-                  </Button>
-                </div>
-
-                {totalRounds === 0 && (
-                  <p className="text-center text-muted-foreground text-base mt-6">
-                    Add items to your list{mode === 'matchmaking' ? 's' : ''} to get started
-                  </p>
-                )}
-                {totalRounds > 0 && !canRun && !isAnimating && !allItemsSelected && (
-                  <p className="text-center text-destructive text-base mt-6">
-                    {mode === 'matchmaking' 
-                      ? 'All lists must have at least 1 remaining item'
-                      : 'Add at least 1 item to continue'}
-                  </p>
-                )}
-              </div>
-            </Card>
-          </motion.div>
+                    {allItemsSelected && (
+                      <p className="text-center text-accent text-sm mt-3 font-bold">
+                        All items selected! Click Reset to start over
+                      </p>
+                    )}
+                  </div>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
+          </div>
         </div>
       </div>
       <Toaster position="top-center" richColors />

@@ -13,18 +13,18 @@ This is a single-purpose tool with state management for items, selection history
 ## Essential Features
 
 ### Item List Management
-- **Functionality**: Users can input multiple items (words, names, numbers, symbols) in a textarea, one per line
-- **Purpose**: Provides the pool of items to randomly select from
-- **Trigger**: User types or pastes items into the input field
-- **Progression**: Focus input → Type/paste items (one per line) → Items are parsed and validated → Count displays → Ready to run
-- **Success criteria**: All non-empty lines are captured as unique items, duplicate handling is clear, minimum 2 items required to run
+- **Functionality**: Users can input multiple items (words, names, numbers, symbols) in a textarea, one per line; can upload/download input data as .txt files
+- **Purpose**: Provides the pool of items to randomly select from with persistent storage capability
+- **Trigger**: User types or pastes items into the input field, or clicks Upload to load from file
+- **Progression**: Focus input → Type/paste items (one per line) → Items are parsed and validated → Count displays → Ready to run; alternatively: Click Upload → Select .txt file → Items loaded
+- **Success criteria**: All non-empty lines are captured as unique items, duplicate handling is clear, minimum 2 items required to run, upload/download functions work smoothly
 
 ### Random Selection Animation
-- **Functionality**: Rapidly cycles through items visually before landing on the final random selection
+- **Functionality**: Rapidly cycles through items visually before landing on the final random selection, with sound effects during spinning and on reveal, plus confetti animation on each selection
 - **Purpose**: Creates suspense and excitement, making the selection feel dramatic and fair
 - **Trigger**: User clicks "RUN" button
-- **Progression**: Click RUN → Button disabled → Display rapidly cycles through random items (slot machine effect) → Speed gradually decreases → Final item revealed with emphasis → Item marked as used → Round counter increments
-- **Success criteria**: Animation feels smooth and exciting, final selection is truly random, previously selected items are excluded
+- **Progression**: Click RUN → Button disabled → Rapid cycling sound effects play → Display rapidly cycles through random items (slot machine effect) → Speed gradually decreases with slower sounds → Final item revealed with reveal sound and confetti burst → Item marked as used → Round counter increments
+- **Success criteria**: Animation feels smooth and exciting, sound effects enhance the experience without being jarring, confetti creates celebration moment, final selection is truly random, previously selected items are excluded
 
 ### Round Tracking & Reset
 - **Functionality**: Tracks which items have been selected and prevents repetition until all items are used
@@ -34,11 +34,18 @@ This is a single-purpose tool with state management for items, selection history
 - **Success criteria**: No item selected twice in same cycle, clear visual indication of progress, smooth transition to reset state
 
 ### Selection History
-- **Functionality**: Displays all previously selected items in order
-- **Purpose**: Provides transparency and allows users to track results
-- **Trigger**: Automatic update after each selection
-- **Progression**: Item selected → Item appears in history list with animation → New items appear at top or highlighted → History persists until reset
-- **Success criteria**: History is clearly visible, easy to read, and visually separated from current selection
+- **Functionality**: Displays all previously selected items in order with ability to download history as JSON
+- **Purpose**: Provides transparency, allows users to track results, and enables saving/sharing selection order
+- **Trigger**: Automatic update after each selection; manual download via Download button
+- **Progression**: Item selected → Item appears in history list with animation → New items appear at top or highlighted → History persists until reset → Click Download → JSON file with timestamp, selection order, and metadata is saved; alternatively: Click Upload → Select .json history file → History restored
+- **Success criteria**: History is clearly visible, easy to read, visually separated from current selection, download/upload functions work reliably with proper data format
+
+### Data Import/Export
+- **Functionality**: Upload and download both input data (.txt) and selection history (.json) for persistence and sharing
+- **Purpose**: Allows users to save their work, reuse lists across sessions, and share results
+- **Trigger**: User clicks Upload or Download buttons in respective sections
+- **Progression**: Download Input → .txt file with line-separated items saved; Download History → .json file with selection order and metadata saved; Upload → Select file → Data parsed and loaded with success toast notification
+- **Success criteria**: Files are properly formatted, upload validates file types, error handling shows helpful messages, successful operations show confirmation toasts
 
 ## Edge Case Handling
 
@@ -85,7 +92,7 @@ Typography should be bold, impactful, and highly readable at various sizes, evok
 
 ## Animations
 
-Animations are central to the experience, transforming a simple random selection into an exciting event. The key animation is the slot-machine-style selection spin that cycles through items with decreasing speed before revealing the winner. Additional micro-interactions include: button press feedback with scale and glow effects, smooth item appearance in history with slide-in animations, pulsing glow on the selection display during animation, and celebratory bounce when the final item is revealed. Every animation should feel responsive and polished without causing delays.
+Animations are central to the experience, transforming a simple random selection into an exciting event. The key animation is the slot-machine-style selection spin that cycles through items with decreasing speed before revealing the winner. Sound effects accompany the animation: quick synthesized tones during rapid cycling create tension, and a triumphant reveal tone celebrates the selection. A confetti burst animation triggers on every selection to create a moment of celebration. Additional micro-interactions include: button press feedback with scale and glow effects, smooth item appearance in history with slide-in animations, pulsing glow on the selection display during animation, and celebratory bounce when the final item is revealed. Every animation should feel responsive and polished without causing delays.
 
 ## Component Selection
 
@@ -111,7 +118,9 @@ Animations are central to the experience, transforming a simple random selection
   - `Play` icon for RUN button
   - `ArrowsClockwise` icon for RESET button
   - `ListBullets` icon for input section header
-  - `Sparkle` or `Star` icon for winner/selection display
+  - `Sparkle` icon for winner/selection display
+  - `UploadSimple` icon for file upload buttons
+  - `DownloadSimple` icon for file download buttons
   
 - **Spacing**:
   - Container padding: `p-8` on desktop, `p-6` on mobile

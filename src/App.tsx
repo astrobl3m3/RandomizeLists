@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Play, ArrowsClockwise, ListBullets, Sparkle } from '@phosphor-icons/react'
+import { Play, ArrowsClockwise, ListBullets, Sparkle, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
+import confetti from 'canvas-confetti'
+import { toast, Toaster } from 'sonner'
 
 function App() {
   const [inputText, setInputText] = useKV('input-text', '')
@@ -14,6 +16,7 @@ function App() {
   const [isAnimating, setIsAnimating] = useState(false)
   const [currentDisplay, setCurrentDisplay] = useState<string>('')
   const [lastSelected, setLastSelected] = useState<string>('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const items = (inputText || '')
     .split('\n')
@@ -26,6 +29,75 @@ function App() {
   const allItemsSelected = availableItems.length === 0 && items.length > 0
 
   const canRun = availableItems.length >= 1 && !isAnimating
+
+  const playSpinSound = () => {
+    const audioContext = new AudioContext()
+    const oscillator = audioContext.createOscillator()
+    const gainNode = audioContext.createGain()
+    
+    oscillator.connect(gainNode)
+    gainNode.connect(audioContext.destination)
+    
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(200, audioContext.currentTime)
+    oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.1)
+    
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1)
+    
+    oscillator.start(audioContext.currentTime)
+    oscillator.stop(audioContext.currentTime + 0.1)
+  }
+
+  const playRevealSound = () => {
+    const audioContext = new AudioContext()
+    const oscillator = audioContext.createOscillator()
+    const gainNode = audioContext.createGain()
+    
+    oscillator.connect(gainNode)
+    gainNode.connect(audioContext.destination)
+    
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(400, audioContext.currentTime)
+    oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.3)
+    
+    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3)
+    
+    oscillator.start(audioContext.currentTime)
+    oscillator.stop(audioContext.currentTime + 0.3)
+  }
+
+  const triggerConfetti = () => {
+    const duration = 3000
+    const animationEnd = Date.now() + duration
+    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 }
+
+    const randomInRange = (min: number, max: number) => {
+      return Math.random() * (max - min) + min
+    }
+
+    const interval = setInterval(() => {
+      const timeLeft = animationEnd - Date.now()
+
+      if (timeLeft <= 0) {
+        return clearInterval(interval)
+      }
+
+      const particleCount = 50 * (timeLeft / duration)
+
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+      })
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+      })
+    }, 250)
+  }
 
   const runSelection = async () => {
     if (!canRun) return
@@ -41,10 +113,12 @@ function App() {
 
     let elapsed = 0
     const startTime = Date.now()
+    let spinSoundTimer: number
 
     const fastCycle = setInterval(() => {
       const randomIndex = Math.floor(Math.random() * availableItems.length)
       setCurrentDisplay(availableItems[randomIndex])
+      playSpinSound()
       
       elapsed = Date.now() - startTime
       if (elapsed >= fastCycleDuration) {
@@ -53,6 +127,7 @@ function App() {
         const slowCycle = setInterval(() => {
           const randomIndex = Math.floor(Math.random() * availableItems.length)
           setCurrentDisplay(availableItems[randomIndex])
+          playSpinSound()
           
           elapsed = Date.now() - startTime
           if (elapsed >= animationDuration) {
@@ -62,6 +137,9 @@ function App() {
             const winner = availableItems[finalIndex]
             setCurrentDisplay(winner)
             setLastSelected(winner)
+            
+            playRevealSound()
+            triggerConfetti()
             
             setTimeout(() => {
               setSelectedHistory(current => [...(current || []), winner])
@@ -79,8 +157,100 @@ function App() {
     setLastSelected('')
   }
 
+  const downloadHistory = () => {
+    if (!selectedHistory || selectedHistory.length === 0) {
+      toast.error('No history to download')
+      return
+    }
+
+    const data = {
+      timestamp: new Date().toISOString(),
+      selectionHistory: selectedHistory,
+      totalItems: items.length,
+      completed: allItemsSelected
+    }
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `selection-history-${new Date().toISOString().split('T')[0]}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    
+    toast.success('History downloaded successfully')
+  }
+
+  const downloadInputData = () => {
+    if (!inputText || inputText.trim().length === 0) {
+      toast.error('No input data to download')
+      return
+    }
+
+    const blob = new Blob([inputText], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `input-items-${new Date().toISOString().split('T')[0]}.txt`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    
+    toast.success('Input data downloaded successfully')
+  }
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const content = e.target?.result as string
+      
+      if (file.name.endsWith('.json')) {
+        try {
+          const data = JSON.parse(content)
+          if (data.selectionHistory && Array.isArray(data.selectionHistory)) {
+            setSelectedHistory(data.selectionHistory)
+            toast.success('History loaded successfully')
+          } else {
+            toast.error('Invalid history file format')
+          }
+        } catch (error) {
+          toast.error('Failed to parse JSON file')
+        }
+      } else if (file.name.endsWith('.txt')) {
+        setInputText(content)
+        toast.success('Input data loaded successfully')
+      } else {
+        toast.error('Please upload a .txt or .json file')
+      }
+    }
+
+    reader.onerror = () => {
+      toast.error('Failed to read file')
+    }
+
+    reader.readAsText(file)
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground p-4 md:p-8">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".txt,.json"
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+      
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -126,6 +296,27 @@ function App() {
                   Remaining: <span className="font-bold text-accent">{availableItems.length}</span>
                 </p>
               </div>
+              <div className="flex gap-2 mt-4">
+                <Button
+                  onClick={() => fileInputRef.current?.click()}
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
+                >
+                  <UploadSimple className="w-4 h-4 mr-2" weight="bold" />
+                  Upload
+                </Button>
+                <Button
+                  onClick={downloadInputData}
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 border-accent/50 hover:bg-accent/10 hover:border-accent"
+                  disabled={!inputText || inputText.trim().length === 0}
+                >
+                  <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
+                  Download
+                </Button>
+              </div>
             </Card>
 
             {(selectedHistory || []).length > 0 && (
@@ -134,7 +325,18 @@ function App() {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <Card className="p-6 border-2 border-border bg-card">
-                  <h3 className="text-xl font-bold mb-4">Selection History</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-bold">Selection History</h3>
+                    <Button
+                      onClick={downloadHistory}
+                      variant="outline"
+                      size="sm"
+                      className="border-accent/50 hover:bg-accent/10 hover:border-accent"
+                    >
+                      <DownloadSimple className="w-4 h-4 mr-2" weight="bold" />
+                      Download
+                    </Button>
+                  </div>
                   <ScrollArea className="h-[300px] pr-4">
                     <div className="space-y-2">
                       {(selectedHistory || []).map((item, index) => (
@@ -229,15 +431,6 @@ function App() {
                         >
                           {currentDisplay}
                         </p>
-                        {lastSelected === currentDisplay && (
-                          <motion.p
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="text-accent text-2xl font-bold mt-4"
-                          >
-                            🎉 WINNER! 🎉
-                          </motion.p>
-                        )}
                       </motion.div>
                     ) : (
                       <motion.div
@@ -295,6 +488,7 @@ function App() {
           </motion.div>
         </div>
       </div>
+      <Toaster position="top-center" richColors />
     </div>
   )
 }

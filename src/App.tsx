@@ -54,6 +54,7 @@ function App() {
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null)
   const [editingPresetName, setEditingPresetName] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const finalSelectionsRef = useRef<string[]>([])
 
   const activePreset = (presets || []).find(p => p.id === activePresetId)
 
@@ -199,14 +200,17 @@ function App() {
       return items[randomIndex]
     })
     
-    setLastSelected(finalSelections)
+    finalSelectionsRef.current = finalSelections
     
     let elapsed = 0
     const startTime = Date.now()
     let fastCycleId: ReturnType<typeof setInterval> | null = null
     let slowCycleId: ReturnType<typeof setInterval> | null = null
+    let isComplete = false
 
     fastCycleId = setInterval(() => {
+      if (isComplete) return
+      
       const randomSelections = capturedAvailableItems.map(items => {
         if (items.length === 0) return ''
         const randomIndex = Math.floor(Math.random() * items.length)
@@ -220,13 +224,18 @@ function App() {
         if (fastCycleId) clearInterval(fastCycleId)
         
         slowCycleId = setInterval(() => {
+          if (isComplete) return
+          
           elapsed = Date.now() - startTime
           
           if (elapsed >= animationDuration) {
+            isComplete = true
             if (slowCycleId) clearInterval(slowCycleId)
             
-            setCurrentDisplay(finalSelections)
-            setSelectedHistory(current => [...(current || []), { items: finalSelections, timestamp: Date.now() }])
+            const selectionsToSave = finalSelectionsRef.current
+            setCurrentDisplay(selectionsToSave)
+            setLastSelected(selectionsToSave)
+            setSelectedHistory(current => [...(current || []), { items: selectionsToSave, timestamp: Date.now() }])
             
             setTimeout(() => {
               setIsRevealed(true)

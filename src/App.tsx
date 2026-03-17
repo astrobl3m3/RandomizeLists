@@ -194,6 +194,12 @@ function App() {
 
     const capturedAvailableItems = getAvailableItemsArrays()
     
+    const finalSelections = capturedAvailableItems.map(items => {
+      if (items.length === 0) return ''
+      const randomIndex = Math.floor(Math.random() * items.length)
+      return items[randomIndex]
+    })
+    
     let elapsed = 0
     const startTime = Date.now()
 
@@ -222,12 +228,6 @@ function App() {
           elapsed = Date.now() - startTime
           if (elapsed >= animationDuration) {
             clearInterval(slowCycle)
-            
-            const finalSelections = capturedAvailableItems.map(items => {
-              if (items.length === 0) return ''
-              const randomIndex = Math.floor(Math.random() * items.length)
-              return items[randomIndex]
-            })
             
             setCurrentDisplay(finalSelections)
             setLastSelected(finalSelections)

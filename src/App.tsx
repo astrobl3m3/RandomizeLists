@@ -818,25 +818,25 @@ function App() {
                           {(selectedHistory || []).map((result, index) => (
                             <div
                               key={`${result.timestamp}-${index}`}
-                              className="flex items-start gap-2 p-2 rounded-lg bg-muted/50 text-sm"
+                              className="p-3 rounded-lg bg-muted/50 text-sm"
                             >
-                              <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0 text-xs">
-                                #{index + 1}
-                              </Badge>
-                              <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Badge variant="outline" className="bg-accent/20 text-accent border-accent shrink-0 text-xs">
+                                  #{index + 1}
+                                </Badge>
+                              </div>
+                              <div className="space-y-2">
                                 {result.items.length === 1 ? (
-                                  <span className="font-medium truncate block">{result.items[0]}</span>
+                                  <span className="font-medium block">{result.items[0]}</span>
                                 ) : (
-                                  <div className="space-y-1">
-                                    {result.items.map((item, i) => (
-                                      <div key={i} className="flex items-center gap-2">
-                                        <Badge variant="secondary" className="text-xs shrink-0">
-                                          {(lists || [])[i]?.name || `List ${i + 1}`}
-                                        </Badge>
-                                        <span className="font-medium truncate">{item}</span>
-                                      </div>
-                                    ))}
-                                  </div>
+                                  result.items.map((item, i) => (
+                                    <div key={i} className="flex flex-col gap-1">
+                                      <Badge variant="secondary" className="text-xs w-fit">
+                                        {(lists || [])[i]?.name || `List ${i + 1}`}
+                                      </Badge>
+                                      <span className="font-medium pl-2">{item}</span>
+                                    </div>
+                                  ))
                                 )}
                               </div>
                             </div>

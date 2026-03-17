@@ -70,11 +70,27 @@ function App() {
 
   const getAvailableItemsArrays = () => {
     const allArrays = getAllItemsArrays()
-    const usedItemsSet = (selectedHistory || []).flatMap(result => result.items)
     
-    return allArrays.map(items => 
-      items.filter(item => !usedItemsSet.includes(item))
-    )
+    if (mode === 'standard') {
+      const usedItemsSet = new Set((selectedHistory || []).flatMap(result => result.items))
+      return allArrays.map(items => 
+        items.filter(item => !usedItemsSet.has(item))
+      )
+    } else {
+      const usedItemsByList = allArrays.map(() => new Set<string>())
+      
+      ;(selectedHistory || []).forEach(result => {
+        result.items.forEach((item, listIndex) => {
+          if (listIndex < usedItemsByList.length) {
+            usedItemsByList[listIndex].add(item)
+          }
+        })
+      })
+      
+      return allArrays.map((items, listIndex) => 
+        items.filter(item => !usedItemsByList[listIndex].has(item))
+      )
+    }
   }
 
   const availableItemsArrays = getAvailableItemsArrays()
@@ -176,11 +192,14 @@ function App() {
     const fastInterval = 50
     const slowInterval = 150
 
+    const capturedAvailableItems = getAvailableItemsArrays()
+    
     let elapsed = 0
     const startTime = Date.now()
 
     const fastCycle = setInterval(() => {
-      const randomSelections = availableItemsArrays.map(items => {
+      const randomSelections = capturedAvailableItems.map(items => {
+        if (items.length === 0) return ''
         const randomIndex = Math.floor(Math.random() * items.length)
         return items[randomIndex]
       })
@@ -192,7 +211,8 @@ function App() {
         clearInterval(fastCycle)
         
         const slowCycle = setInterval(() => {
-          const randomSelections = availableItemsArrays.map(items => {
+          const randomSelections = capturedAvailableItems.map(items => {
+            if (items.length === 0) return ''
             const randomIndex = Math.floor(Math.random() * items.length)
             return items[randomIndex]
           })
@@ -203,7 +223,8 @@ function App() {
           if (elapsed >= animationDuration) {
             clearInterval(slowCycle)
             
-            const finalSelections = availableItemsArrays.map(items => {
+            const finalSelections = capturedAvailableItems.map(items => {
+              if (items.length === 0) return ''
               const randomIndex = Math.floor(Math.random() * items.length)
               return items[randomIndex]
             })

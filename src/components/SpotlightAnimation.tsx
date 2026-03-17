@@ -8,9 +8,9 @@ interface SpotlightAnimationProps {
 
 export function SpotlightAnimation({ isAnimating, isRevealed }: SpotlightAnimationProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const animationRef = useRef<number>()
-  const rotationRef = useRef(0)
-  const speedRef = useRef(0)
+  const animationRef = useRef<number | undefined>(undefined)
+  const rotationRef = useRef<number>(0)
+  const speedRef = useRef<number>(0)
 
   useEffect(() => {
     const canvas = canvasRef.current

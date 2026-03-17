@@ -75,10 +75,13 @@ function App() {
   }
 
   const availableItemsArrays = getAvailableItemsArrays()
-  const minAvailable = Math.min(...availableItemsArrays.map(arr => arr.length), ...availableItemsArrays.map(arr => arr.length > 0 ? arr.length : Infinity))
+  const minAvailable = availableItemsArrays.length > 0 
+    ? Math.min(...availableItemsArrays.map(arr => arr.length), ...availableItemsArrays.map(arr => arr.length > 0 ? arr.length : Infinity))
+    : 0
+  const allItemArrays = getAllItemsArrays()
   const totalRounds = mode === 'standard' 
-    ? getAllItemsArrays()[0]?.length || 0
-    : Math.min(...getAllItemsArrays().map(arr => arr.length), ...getAllItemsArrays().filter(arr => arr.length > 0).map(arr => arr.length))
+    ? allItemArrays[0]?.length || 0
+    : allItemArrays.length > 0 ? Math.min(...allItemArrays.map(arr => arr.length)) : 0
   const currentRound = (selectedHistory || []).length
   
   const allItemsSelected = mode === 'standard'

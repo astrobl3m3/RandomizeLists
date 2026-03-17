@@ -471,7 +471,7 @@ function App() {
           className="mb-6"
         >
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-4">
-            <h1 className="text-4xl md:text-6xl font-bold text-gradient">SuperFun Random Selector</h1>
+            <h1 className="text-4xl md:text-6xl font-bold text-gradient">SPOTLIGHT</h1>
             
             <div className="flex items-center gap-2">
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -974,7 +974,7 @@ function App() {
       </div>
       <Toaster position="top-center" richColors />
     </div>
-  )
+  );
 }
 
 export default App

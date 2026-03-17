@@ -218,15 +218,8 @@ function App() {
         if (fastCycleId) clearInterval(fastCycleId)
         
         slowCycleId = setInterval(() => {
-          const randomSelections = capturedAvailableItems.map(items => {
-            if (items.length === 0) return ''
-            const randomIndex = Math.floor(Math.random() * items.length)
-            return items[randomIndex]
-          })
-          setCurrentDisplay(randomSelections)
-          playSpinSound()
-          
           elapsed = Date.now() - startTime
+          
           if (elapsed >= animationDuration) {
             if (slowCycleId) clearInterval(slowCycleId)
             
@@ -243,6 +236,14 @@ function App() {
             setTimeout(() => {
               setIsAnimating(false)
             }, 400)
+          } else {
+            const randomSelections = capturedAvailableItems.map(items => {
+              if (items.length === 0) return ''
+              const randomIndex = Math.floor(Math.random() * items.length)
+              return items[randomIndex]
+            })
+            setCurrentDisplay(randomSelections)
+            playSpinSound()
           }
         }, slowInterval)
       }
